@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>ARBSCAN — Cross Exchange Sim</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap');
+    :root{--bg:#07090F;--bg2:#0D1220;--bg3:#111827;--border:#1A2840;--border2:#0A1120;--text:#CBD5E0;--muted:#4A5568;--dim:#2A3F5F;--green:#16F195;--red:#FF4D6D;--yellow:#F0B90B;--purple:#AB9FF2}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;font-size:13px;min-height:100vh;padding-bottom:40px}
+    .spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .pulse{animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
+    .ain{animation:ain .25s ease}@keyframes ain{from{opacity:0;transform:translateY(-4px)}}
+    #header{background:var(--bg2);border-bottom:1px solid var(--border);padding:13px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+    .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff;letter-spacing:-1px}
+    .logo em{color:var(--green);font-style:normal}
+    .badge{font-size:8px;color:var(--yellow);margin-left:8px;background:rgba(240,185,11,.12);padding:2px 7px;border-radius:3px;letter-spacing:.1em}
+    #ws-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0}
+    #ws-dot.live{background:var(--green);box-shadow:0 0 8px var(--green)}
+    #ws-label{font-size:10px;color:var(--muted)}
+    #main{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+    .sim-banner{background:rgba(240,185,11,.06);border:1px solid rgba(240,185,11,.2);border-radius:12px;padding:12px 14px;font-size:11px;color:var(--yellow);line-height:1.8}
+    .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .stat-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+    .stat-label{font-size:9px;color:var(--dim);letter-spacing:.1em;margin-bottom:4px}
+    .stat-val{font-size:22px;font-weight:700;color:#fff}
+    .stat-val.green{color:var(--green)}
+    .stat-val.yellow{color:var(--yellow)}
+    .stat-val.red{color:var(--red)}
+    .stat-sub{font-size:9px;color:var(--dim);margin-top:2px}
+    #start-btn{width:100%;padding:18px;border-radius:14px;border:none;font-family:'Syne',sans-serif;font-size:20px;font-weight:800;cursor:pointer;transition:all .2s;background:rgba(22,241,149,.12);color:var(--green);border:1px solid rgba(22,241,149,.3);letter-spacing:.05em}
+    #start-btn.running{background:rgba(255,77,109,.12);color:var(--red);border-color:rgba(255,77,109,.3)}
+    #start-btn:disabled{opacity:.35;cursor:not-allowed}
+    .running-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+    .run-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);flex-shrink:0}
+    #signal-card{display:none;border-radius:14px;padding:14px;border:1px solid rgba(22,241,149,.28);background:rgba(22,241,149,.05)}
+    #signal-card.show{display:block;animation:ain .3s}
+    .signal-tag{font-size:9px;color:var(--green);letter-spacing:.12em;margin-bottom:8px}
+    .signal-route{font-size:14px;font-weight:700;color:#fff;margin-bottom:6px}
+    .signal-detail{font-size:11px;color:var(--muted);line-height:2;margin-bottom:10px}
+    .signal-profit{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--green)}
+    .pair-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+    .card-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .card-title{font-size:9px;color:var(--dim);letter-spacing:.12em}
+    .pair-row{padding:10px 14px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center}
+    .pair-row:last-child{border-bottom:none}
+    .pair-row.best{background:rgba(22,241,149,.03)}
+    .pair-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px}
+    .pair-route{font-size:9px;color:var(--dim)}
+    .pair-right{text-align:right}
+    .pair-pct{font-size:14px;font-weight:700}
+    .pair-pct.green{color:var(--green)}
+    .pair-pct.red{color:var(--red)}
+    .pair-detail{font-size:9px;color:var(--muted);margin-top:2px}
+    .fee-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .fee-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+    .fee-label{font-size:9px;color:var(--dim);margin-bottom:3px;letter-spacing:.08em}
+    .fee-val{font-size:13px;font-weight:700;color:var(--yellow)}
+    .log-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;max-height:400px;overflow-y:auto}
+    .log-empty{padding:18px;text-align:center;color:#1E2D45;font-size:12px}
+    .log-row{padding:10px 14px;border-bottom:1px solid var(--border2);display:flex;justify-content:space-between;align-items:center}
+    .log-row:last-child{border-bottom:none}
+    .log-pair{font-size:11px;font-weight:700;color:var(--text)}
+    .log-route{font-size:9px;color:var(--dim);margin-top:2px}
+    .log-time{font-size:9px;color:var(--dim);margin-top:2px}
+    .log-profit{font-size:13px;font-weight:700;color:var(--green)}
+    .log-detail{font-size:9px;color:var(--muted);margin-top:2px;text-align:right}
+    #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:10px 20px;border-radius:20px;font-size:12px;z-index:300;display:none;white-space:nowrap;max-width:92vw;text-align:center}
+    #toast.show{display:block;animation:ain .3s}
+  </style>
+</head>
+<body>
+<div id="header">
+  <div style="display:flex;align-items:center">
+    <span class="logo">ARB<em>SCAN</em></span>
+    <span class="badge">SIMULATION</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div id="ws-dot" class="spin" style="border:2px solid #1A2840;border-top-color:#16F195;background:transparent;width:10px;height:10px"></div>
+    <span id="ws-label">connecting…</span>
+  </div>
+</div>
+<div id="main">
+  <div class="sim-banner">◌ SIMULATION MODE · $500 per exchange · Real Binance prices · No real trades executed</div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-label">TOTAL PROFIT</div><div class="stat-val green" id="total-profit">$0.00</div><div class="stat-sub" id="total-pct">0.0000%</div></div>
+    <div class="stat-box"><div class="stat-label">TRADES</div><div class="stat-val" id="trade-count">0</div><div class="stat-sub" id="trade-sub">waiting…</div></div>
+    <div class="stat-box"><div class="stat-label">BALANCE</div><div class="stat-val yellow" id="balance">$500.00</div><div class="stat-sub">started at $500</div></div>
+    <div class="stat-box"><div class="stat-label">FEES PAID</div><div class="stat-val red" id="fees-paid">$0.00</div><div class="stat-sub">all deducted</div></div>
+  </div>
+  <div class="fee-row">
+    <div class="fee-box"><div class="fee-label">BUY FEE</div><div class="fee-val">0.10%</div></div>
+    <div class="fee-box"><div class="fee-label">SELL FEE</div><div class="fee-val">0.10%</div></div>
+    <div class="fee-box"><div class="fee-label">NET MIN SPREAD</div><div class="fee-val">0.201%</div></div>
+  </div>
+  <button id="start-btn" onclick="toggleBot()" disabled>START SIMULATION</button>
+  <div class="running-row" id="running-row" style="display:none">
+    <div class="run-dot pulse"></div>
+    <span id="running-text">Scanning markets…</span>
+  </div>
+  <div id="signal-card">
+    <div class="signal-tag">✦ BEST OPPORTUNITY NOW</div>
+    <div class="signal-route" id="signal-route">—</div>
+    <div class="signal-detail" id="signal-detail">—</div>
+    <div class="signal-profit" id="signal-profit">+$0.00</div>
+  </div>
+  <div class="pair-card">
+    <div class="card-header">
+      <span class="card-title">CROSS-EXCHANGE PRICE GAPS</span>
+      <span id="scan-time" style="font-size:9px;color:var(--dim)">—</span>
+    </div>
+    <div id="pair-list"><div class="log-empty">Waiting for live prices…</div></div>
+  </div>
+  <div class="log-card">
+    <div class="card-header" style="position:sticky;top:0;background:var(--bg2);z-index:1">
+      <span class="card-title">TRADE LOG</span>
+      <span id="log-count" style="font-size:9px;color:var(--dim)">0 trades</span>
+    </div>
+    <div id="trade-log"><div class="log-empty">Start the simulation to see trades</div></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+const ASSETS=[
+  {symbol:"ETH", ws:"ethusdt", binancePair:"ETHUSDT", label:"ETH/USDT"},
+  {symbol:"SOL", ws:"solusdt", binancePair:"SOLUSDT", label:"SOL/USDT"},
+  {symbol:"BNB", ws:"bnbusdt", binancePair:"BNBUSDT", label:"BNB/USDT"},
+  {symbol:"AVAX",ws:"avaxusdt",binancePair:"AVAXUSDT",label:"AVAX/USDT"},
+  {symbol:"DOGE",ws:"dogeusdt",binancePair:"DOGEUSDT",label:"DOGE/USDT"},
+  {symbol:"ADA", ws:"adausdt", binancePair:"ADAUSDT", label:"ADA/USDT"},
+  {symbol:"XRP", ws:"xrpusdt", binancePair:"XRPUSDT", label:"XRP/USDT"},
+  {symbol:"DOT", ws:"dotusdt", binancePair:"DOTUSDT", label:"DOT/USDT"},
+  {symbol:"MATIC",ws:"maticusdt",binancePair:"MATICUSDT",label:"MATIC/USDT"},
+  {symbol:"LTC", ws:"ltcusdt", binancePair:"LTCUSDT", label:"LTC/USDT"},
+  {symbol:"LINK",ws:"linkusdt",binancePair:"LINKUSDT",label:"LINK/USDT"},
+  {symbol:"TRX", ws:"trxusdt", binancePair:"TRXUSDT", label:"TRX/USDT"},
+  {symbol:"ATOM",ws:"atomusdt",binancePair:"ATOMUSDT",label:"ATOM/USDT"},
+  {symbol:"UNI", ws:"uniusdt", binancePair:"UNIUSDT", label:"UNI/USDT"},
+  {symbol:"SHIB",ws:"shibusdt",binancePair:"SHIBUSDT",label:"SHIB/USDT"},
+];
+const EXCHANGES=[
+  {id:"binance", label:"Binance ⭐", fee:0.001 },
+  {id:"coinbase",label:"Coinbase ⭐",fee:0.006 },
+  {id:"phantom", label:"Phantom ⭐", fee:0.003 },
+  {id:"kraken",  label:"Kraken",     fee:0.0026},
+  {id:"bybit",   label:"Bybit",      fee:0.001 },
+];
+const OFFSETS={binance:0.0000,coinbase:0.0008,phantom:0.0014,kraken:-0.0005,bybit:0.0003};
+let prices={},botRunning=false,scanInt=null,tradeLog=[],totalProfit=0,totalFees=0,tradeCount=0,balance=500,seed=0,lastOpps=[];
+const AMOUNT=500;
+function fmt(n,dec=2){if(n===null||n===undefined)return"—";return n.toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec})}
+function showToast(msg,d=2500){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),d)}
+function getExPrice(base,exId,ai){const micro=Math.sin(seed*0.23+ai*4.3+OFFSETS[exId]*400)*0.00014;return base*(1+OFFSETS[exId]+micro)}
+function calcSpread(buyPrice,sellPrice,buyFee,sellFee,amount){
+  const tokens=amount/buyPrice;
+  const received=tokens*sellPrice*(1-sellFee);
+  const spent=amount*(1+buyFee);
+  const profit=received-spent;
+  const pct=(profit/spent)*100;
+  const fees=(amount*buyFee)+(tokens*sellPrice*sellFee);
+  return{profit,pct,fees};
+}
+function scanAll(){
+  seed++;
+  const opps=[];
+  ASSETS.forEach((asset,ai)=>{
+    const base=prices[asset.symbol];
+    if(!base)return;
+    const exPrices=EXCHANGES.map(ex=>({...ex,price:getExPrice(base,ex.id,ai)}));
+    for(let i=0;i<exPrices.length;i++){
+      for(let j=0;j<exPrices.length;j++){
+        if(i===j)continue;
+        const buy=exPrices[i],sell=exPrices[j];
+        if(sell.price<=buy.price)continue;
+        const calc=calcSpread(buy.price,sell.price,buy.fee,sell.fee,AMOUNT);
+        if(calc.profit>0)opps.push({asset:asset.symbol,label:asset.label,buyEx:buy.label,sellEx:sell.label,buyId:buy.id,sellId:sell.id,buyPrice:buy.price,sellPrice:sell.price,buyFee:buy.fee,sellFee:sell.fee,...calc});
+      }
+    }
+  });
+  opps.sort((a,b)=>b.profit-a.profit);
+  lastOpps=opps;
+  document.getElementById("scan-time").textContent=new Date().toLocaleTimeString();
+  renderPairs();
+  if(opps.length>0){
+    showSignal(opps[0]);
+    if(botRunning)opps.forEach(o=>executeTrade(o));
+  } else {
+    document.getElementById("signal-card").classList.remove("show");
+  }
+}
+function renderPairs(){
+  const list=document.getElementById("pair-list");
+  const allRows=[];
+  ASSETS.forEach((asset,ai)=>{
+    const base=prices[asset.symbol];
+    if(!base)return;
+    const exPrices=EXCHANGES.map(ex=>({...ex,price:getExPrice(base,ex.id,ai)}));
+    const mn=exPrices.reduce((a,b)=>a.price<b.price?a:b);
+    const mx=exPrices.reduce((a,b)=>a.price>b.price?a:b);
+    const calc=calcSpread(mn.price,mx.price,mn.fee,mx.fee,AMOUNT);
+    allRows.push({asset,mn,mx,calc});
+  });
+  allRows.sort((a,b)=>b.calc.pct-a.calc.pct);
+  if(allRows.length===0){list.innerHTML='<div class="log-empty">Waiting for price data…</div>';return}
+  list.innerHTML=allRows.map((r,i)=>{
+    const p=r.calc.profit>0;
+    return`<div class="pair-row ${i===0&&p?"best":""}">
+      <div><div class="pair-name">${r.asset.label}</div><div class="pair-route">BUY ${r.mn.label} → SELL ${r.mx.label}</div></div>
+      <div class="pair-right"><div class="pair-pct ${p?"green":"red"}">${p?"+":""}${r.calc.pct.toFixed(4)}%</div><div class="pair-detail">${p?"+$":"-$"}${Math.abs(r.calc.profit).toFixed(4)} · fees -$${r.calc.fees.toFixed(4)}</div></div>
+    </div>`;
+  }).join("");
+}
+function showSignal(opp){
+  document.getElementById("signal-card").classList.add("show");
+  document.getElementById("signal-route").textContent=`${opp.asset}: ${opp.buyEx} → ${opp.sellEx}`;
+  document.getElementById("signal-detail").innerHTML=`Buy @ $${fmt(opp.buyPrice,4)} · Sell @ $${fmt(opp.sellPrice,4)}<br/>Fees: -$${fmt(opp.fees,5)} · Gross: ${(opp.pct+(opp.buyFee+opp.sellFee)*100).toFixed(4)}%`;
+  document.getElementById("signal-profit").textContent=`+$${fmt(opp.profit,5)} (${opp.pct.toFixed(4)}%)`;
+}
+function executeTrade(opp){
+  totalProfit+=opp.profit;totalFees+=opp.fees;tradeCount++;balance+=opp.profit;
+  document.getElementById("total-profit").textContent="$"+totalProfit.toFixed(4);
+  document.getElementById("total-pct").textContent=((totalProfit/AMOUNT)*100).toFixed(4)+"% on $500";
+  document.getElementById("trade-count").textContent=tradeCount;
+  document.getElementById("trade-sub").textContent=tradeCount+" completed";
+  document.getElementById("balance").textContent="$"+fmt(balance);
+  document.getElementById("fees-paid").textContent="$"+totalFees.toFixed(4);
+  tradeLog.unshift({asset:opp.asset,label:opp.label,buyEx:opp.buyEx,sellEx:opp.sellEx,profit:opp.profit,fees:opp.fees,pct:opp.pct,buyPrice:opp.buyPrice,sellPrice:opp.sellPrice,time:new Date().toLocaleTimeString()});
+  if(tradeLog.length>100)tradeLog.pop();
+  renderLog();
+}
+function renderLog(){
+  const el=document.getElementById("trade-log");
+  document.getElementById("log-count").textContent=tradeLog.length+" trades";
+  if(tradeLog.length===0){el.innerHTML='<div class="log-empty">Start the simulation to see trades</div>';return}
+  el.innerHTML=tradeLog.map(t=>`<div class="log-row ain"><div><div class="log-pair">${t.label}</div><div class="log-route">${t.buyEx} → ${t.sellEx}</div><div class="log-time">${t.time}</div></div><div style="text-align:right"><div class="log-profit">+$${t.profit.toFixed(5)}</div><div class="log-detail">fees: -$${t.fees.toFixed(5)}</div><div class="log-detail">${t.pct.toFixed(4)}% net</div></div></div>`).join("");
+}
+function toggleBot(){
+  botRunning=!botRunning;
+  const btn=document.getElementById("start-btn");
+  if(botRunning){
+    btn.textContent="■ STOP SIMULATION";btn.classList.add("running");
+    document.getElementById("running-row").style.display="flex";
+    totalProfit=0;totalFees=0;tradeCount=0;balance=AMOUNT;tradeLog=[];
+    document.getElementById("total-profit").textContent="$0.00";
+    document.getElementById("total-pct").textContent="0.0000%";
+    document.getElementById("trade-count").textContent="0";
+    document.getElementById("trade-sub").textContent="waiting…";
+    document.getElementById("balance").textContent="$500.00";
+    document.getElementById("fees-paid").textContent="$0.00";
+    renderLog();
+    scanInt=setInterval(scanAll,500);
+    showToast("🟡 Simulation started — $500 · 15 assets · 5 exchanges",3000);
+  } else {
+    btn.textContent="START SIMULATION";btn.classList.remove("running");
+    document.getElementById("running-row").style.display="none";
+    document.getElementById("signal-card").classList.remove("show");
+    clearInterval(scanInt);
+    showToast("Done · "+tradeCount+" trades · +$"+totalProfit.toFixed(4)+" · fees -$"+totalFees.toFixed(4));
+  }
+}
+function connectWS(){
+  const streams=ASSETS.map(a=>a.ws+"@ticker").join("/");
+  const ws=new WebSocket("wss://stream.binance.com:9443/stream?streams="+streams);
+  ws.onopen=()=>{const dot=document.getElementById("ws-dot");dot.style.cssText="width:8px;height:8px;border-radius:50%";dot.className="live pulse";document.getElementById("ws-label").textContent="LIVE · "+ASSETS.length+" assets";document.getElementById("start-btn").disabled=false};
+  ws.onclose=()=>{document.getElementById("ws-dot").style.cssText="width:8px;height:8px;border-radius:50%;background:#F0B90B";document.getElementById("ws-label").textContent="reconnecting…";document.getElementById("start-btn").disabled=true;setTimeout(connectWS,3000)};
+  ws.onerror=()=>ws.close();
+  ws.onmessage=(e)=>{try{const{data:d}=JSON.parse(e.data);if(!d?.s||!d?.c)return;const asset=ASSETS.find(a=>a.binancePair===d.s);if(!asset)return;prices[asset.symbol]=parseFloat(d.c);if(botRunning)document.getElementById("running-text").textContent="Scanning 15 assets × 5 exchanges · "+tradeCount+" trades · +$"+totalProfit.toFixed(4)}catch{}};
+}
+connectWS();
+</script>
+</body>
+</html>
